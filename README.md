@@ -10,6 +10,6 @@ npm start   # http://localhost:3000
 2. Clique em **Conectar**. "Lembrar neste navegador" guarda o token só no seu navegador.
 
 ## Vercel
-Importe o repositório na Vercel (sem build; o `vercel.json` já aponta `docs/` como saída e liga `/gw/*` à função `api/gw.js`, que repassa ao JMS). O campo "Servidor proxy" fica vazio.
+Importe o repositório na Vercel (sem build; o `vercel.json` já aponta `docs/` como saída e liga `/gw/*` à função `api/gw.js`, que repassa ao JMS).
 
 O servidor (`server.js`) só entrega a página e repassa `/gw/*` ao gateway do JMS, ajustando Origin/Referer. Ele não grava o token.

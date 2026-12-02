@@ -28,7 +28,7 @@
   async function lerToken() { token = limpaToken($('rwTokenIn').value); return token; }
   // Chamadas ao gateway do JMS. Passam pelo próprio site (/gw/..., função da Vercel ou server.js), que ajusta Origin/Referer; "servidor proxy" é opcional, para apontar para outro servidor.
   async function fetchJms(url, init) {
-    let px = ''; try { px = (localStorage.getItem('rwProxy') || document.getElementById('rwProxy').value || '').trim().replace(/\/+$/, ''); } catch (_) {}
+    const px = '';
     return fetch(url.replace('https://gw.jtjms-br.com/', (px || '') + '/gw/'), init);
   }
   const ctx = () => ({ token, base: BASE, fetch: fetchJms, progresso, parar: () => false, parcial: (v, n, t) => { V = v; desenhar(); $('rwVivo').textContent = `lendo ${n} de ${t}…`; } });
