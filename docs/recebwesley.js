@@ -192,7 +192,7 @@
   // ---------- indicadores do dia: planejado, veículos atrasados e descarregados (período da Visão hora/hora; padrão = hoje) ----------
   function agoraBR() { const f = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }); return f.format(new Date()); }
   function kpis() {
-    const agora = agoraBR(), pq = (v) => Number(v.pacotes) || 0, no = (t) => K.dentro(K.dia(t), H.d1, H.d2);
+    const T = K.horario(V, H.d1, H.d2).total, agora = agoraBR(), pq = (v) => Number(v.pacotes) || 0, no = (t) => K.dentro(K.dia(t), H.d1, H.d2);
     const plan = V.filter((v) => v.plano && pq(v) > 0 && no(v.plano));
     const soma = (l) => l.reduce((a, v) => a + pq(v), 0);
     const atras = plan.filter((v) => v.plano < agora && v.estado !== 4 && !v.chegada && !v.deslacre);
@@ -202,16 +202,16 @@
     const per = H.d1 === H.d2 ? (H.d1 === hoje() ? 'hoje' : fcompleta(H.d1)) : fcompleta(H.d1) + ' a ' + fcompleta(H.d2);
     const cd = (cls, t, a, b, sub) => `<div class="rw-kpi ${cls}"><span class="t">${t}</span><b>${a}</b><em>${b}</em><small>${sub}</small></div>`;
     return `<section class="rw-kpis" aria-label="Indicadores do dia"><h2>Painel do dia · ${per} <small>sincronizado com o JMS${quando ? ' · ' + quando.h : ''}</small></h2><div class="rw-kpigrid">`
-      + cd('', 'Planejado do dia', n0(plan.length) + ' veículos', n0(soma(plan)) + ' pacotes', 'viagens com chegada planejada em MG CGE no período')
+      + cd('', 'Planejado do dia', n0(plan.length) + ' veículos', n0(T.planejado) + ' pacotes', 'mesmo total do banner · viagens com chegada planejada em MG CGE no período')
       + cd('atr', 'Veículos atrasados', n0(atras.length) + ' veículos', n0(soma(atras)) + ' pacotes', `planejados e ainda não chegaram · ${n0(chegAtr.length)} já chegaram com atraso`)
-      + cd('ok', 'Descarregados', n0(desc.length) + ' veículos', n0(soma(desc)) + ' pacotes', `concluídos no período · ${n0(emDesc.length)} em descarga agora`)
+      + cd('ok', 'Descarregados', n0(desc.length) + ' veículos', n0(T.recTotal) + ' pacotes', `${n0(T.recPlano)} do plano do dia + ${n0(T.recAnt + T.recPost)} de outros dias · ${n0(emDesc.length)} em descarga agora`)
       + '</div></section>';
   }
 
   function hero() {
     const o = K.horario(V, H.d1, H.d2), plano = o.total.recPlano, pl = o.total.planejado;
     return `<section class="rw-hero"><div class="logo" role="img" aria-label="J&amp;T Express"></div><div class="mascote" aria-hidden="true"></div><div class="eb">SORTING CENTER MG CGE · OPERAÇÕES</div><h1>Curva de chegada em MG CGE: planejado × realizado</h1>
-      <p>Do planejado para o dia, chegaram <b>${n0(plano)}</b> de <b>${n0(pl)}</b> pacotes. Desse realizado, <b>${n0(o.pacotesDeslacre)}</b> pacotes são de viagens concluídas sem “Tempo real de chegada”, contadas pelo horário de deslacre em MG CGE.</p></section>
+      <p>Do planejado para o dia (<b>${n0(pl)}</b> pacotes), <b>${n0(plano)}</b> já foram descarregados no plano; no total, <b>${n0(o.total.recTotal)}</b> pacotes descarregados no período. Desse realizado, <b>${n0(o.pacotesDeslacre)}</b> pacotes são de viagens concluídas sem “Tempo real de chegada”, contadas pelo horário de deslacre em MG CGE.</p></section>
       <p class="rw-base">Base única: tabela de viagens do JMS lida em ${quando ? quando.d.slice(0, 5) : '—'} por volta das ${quando ? quando.h : '—'}, de forma automática e somente leitura. Linha primária (Consulta de viagens, com MG CGE como destino ou como ponto de parada) e linha secundária (Consulta de viagens secundária, destino MG CGE), sem canceladas. Janela: viagens com chegada planejada em MG CGE entre a data inicial e a data final escolhidas (com um único dia, a curva por hora é a desse dia; com vários dias, cada hora soma todos os dias do período). Saldo de dias anteriores = planejada antes da data inicial; antecipação de plano = planejada depois da data final. Planejado: “Horário planejado de chegada” da linha MG CGE. Realizado: “Tempo real de chegada” da linha MG CGE dessas mesmas viagens, só com status Concluído e chegada no próprio dia; concluída sem esse campo usa o horário de deslacre em MG CGE. Volume: pacotes bipados com destino MG CGE, sem os descarregados em paradas intermediárias.</p>`;
   }
 
