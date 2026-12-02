@@ -191,22 +191,27 @@
 
   // ---------- indicadores do dia: planejado, veículos atrasados e descarregados (período da Visão hora/hora; padrão = hoje) ----------
   function agoraBR() { const f = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }); return f.format(new Date()); }
+  // atrasado = planejado no período cujo horário já passou e que ainda não chegou (pendente) OU que chegou depois do planejado.
   function listaAtrasados() {
     const agora = agoraBR(), no = (t) => K.dentro(K.dia(t), H.d1, H.d2);
-    const l = V.filter((v) => v.plano && (Number(v.pacotes) || 0) > 0 && no(v.plano) && v.plano < agora && v.estado !== 4 && !v.chegada && !v.deslacre).map((v) => ({ v, q: Number(v.pacotes) || 0, t: v.plano }));
-    return { linhas: l, total: l.reduce((a, x) => a + x.q, 0), gap: null };
+    const base = V.filter((v) => v.plano && (Number(v.pacotes) || 0) > 0 && no(v.plano));
+    const real = (v) => v.chegada || v.deslacre || '';
+    const pend = base.filter((v) => v.plano < agora && v.estado !== 4 && !real(v));
+    const tarde = base.filter((v) => real(v) && real(v) > v.plano);
+    const mk = (l) => l.map((v) => ({ v, q: Number(v.pacotes) || 0, t: v.plano }));
+    const linhas = mk(pend).concat(mk(tarde));
+    return { linhas, total: linhas.reduce((a, x) => a + x.q, 0), gap: null, pend: pend.length, tarde: tarde.length };
   }
   function detalheDe(card) { return card === 'kAtr' ? listaAtrasados() : K.detalhe(V, H.d1, H.d2, card); }
   function kpis() {
     const T = K.horario(V, H.d1, H.d2).total, pq = (v) => Number(v.pacotes) || 0, no = (t) => K.dentro(K.dia(t), H.d1, H.d2);
     const plan = detalheDe('planejado'), atras = listaAtrasados(), desc = detalheDe('recebido');
-    const chegAtr = V.filter((v) => v.plano && pq(v) > 0 && no(v.plano) && (K.desvioH(v) || 0) > 0);
     const emDesc = V.filter((v) => v.estado !== 4 && v.deslacre && pq(v) > 0 && no(v.deslacre));
     const per = H.d1 === H.d2 ? (H.d1 === hoje() ? 'hoje' : fcompleta(H.d1)) : fcompleta(H.d1) + ' a ' + fcompleta(H.d2);
     const cd = (cls, card, t, a, b, sub) => `<div class="rw-card rw-kpi ${cls}" data-card="${card}" data-sec="h" role="button" tabindex="0" title="Clique para ver as viagens (por ID) e a quantidade de pacotes de cada uma"><span class="t">${t}</span><b>${a}</b><em>${b}</em><small>${sub}</small></div>`;
     return `<section class="rw-kpis" aria-label="Indicadores do dia"><h2>Painel do dia · ${per} <small>sincronizado com o JMS${quando ? ' · ' + quando.h : ''} · clique num cartão para ver os IDs</small></h2><div class="rw-kpigrid">`
       + cd('', 'planejado', 'Planejado do dia', n0(plan.linhas.length) + ' veículos', n0(T.planejado) + ' pacotes', 'viagens com chegada planejada em MG CGE no período')
-      + cd('atr', 'kAtr', 'Veículos atrasados', n0(atras.linhas.length) + ' veículos', n0(atras.total) + ' pacotes', `planejados e ainda não chegaram · ${n0(chegAtr.length)} já chegaram com atraso`)
+      + cd('atr', 'kAtr', 'Veículos atrasados', n0(atras.linhas.length) + ' veículos', n0(atras.total) + ' pacotes', `${n0(atras.pend)} ainda não chegaram · ${n0(atras.tarde)} já chegaram com atraso`)
       + cd('ok', 'recebido', 'Descarregados', n0(desc.linhas.length) + ' veículos', n0(T.recTotal) + ' pacotes', `${n0(T.recPlano)} do plano do dia + ${n0(T.recAnt + T.recPost)} de outros dias · ${n0(emDesc.length)} em descarga agora`)
       + '</div></section>';
   }
@@ -219,7 +224,7 @@
   }
 
   // ---------- painel flutuante: viagens (por ID) que formam o número de um card ----------
-  const TIT = { kAtr: 'Veículos atrasados (planejados, horário já passou e ainda não chegaram)', planejado: 'Planejado', chegada: 'Chegada ao centro', deslacrado: 'Deslacrado', recebido: 'Recebido', gapPlan: 'GAP Planejamento (Chegada ao centro − Planejado)', gapDoca: 'GAP Docagem (Deslacrado − Chegada ao centro)', gapRec: 'GAP Recebimento (Recebido − Chegada ao centro)', gapVol: 'GAP Volume (Recebido − Planejado)', aderencia: 'Aderência do Plano (Recebido ÷ Planejado)' };
+  const TIT = { kAtr: 'Veículos atrasados (não chegaram no horário planejado: pendentes + chegaram com atraso)', planejado: 'Planejado', chegada: 'Chegada ao centro', deslacrado: 'Deslacrado', recebido: 'Recebido', gapPlan: 'GAP Planejamento (Chegada ao centro − Planejado)', gapDoca: 'GAP Docagem (Deslacrado − Chegada ao centro)', gapRec: 'GAP Recebimento (Recebido − Chegada ao centro)', gapVol: 'GAP Volume (Recebido − Planejado)', aderencia: 'Aderência do Plano (Recebido ÷ Planejado)' };
   const NOMEQ = { planejado: 'Planejado', chegada: 'Chegada ao centro', deslacrado: 'Deslacrado', recebido: 'Recebido' };
   let MOD = null; // { sec, card, filtro }
   const dh = (s) => (s ? fdia(K.dia(s)) + ' ' + String(s).slice(11, 16) : '');
