@@ -1,0 +1,1 @@
+{ "name": "recebimento-wesley", "version": "2.123.21", "private": true, "scripts": { "start": "node server.js" }, "engines": { "node": ">=18" } }

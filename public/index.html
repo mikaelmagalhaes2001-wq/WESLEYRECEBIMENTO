@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recebimento Wesley · Painel CGE</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="painel.css"><link rel="stylesheet" href="recebwesley.css"><link rel="stylesheet" href="web.css"></head>
+<body>
+<div class="app">
+  <div class="main">
+    <header class="top"><div><h1>Recebimento Wesley</h1><p>Curva de chegada em CGE: planejado x realizado, com dados do JMS em tempo real.</p></div></header>
+    <div class="tokenbar">
+      <label for="rwTokenIn">Token do JMS (authToken)</label>
+      <input id="rwTokenIn" type="password" autocomplete="off" spellcheck="false" placeholder="Cole aqui o token do JMS">
+      <button id="rwVer" class="ghost" type="button">Mostrar</button>
+      <label class="lembrar"><input id="rwLembrar" type="checkbox"> lembrar neste navegador</label>
+      <button id="rwConectar" class="primary" type="button">Conectar</button>
+    </div>
+    <div class="runbar"><div class="bar"><div id="barra"></div></div><div class="statusline"><span id="status">Pronto.</span></div></div>
+    <div class="content embed" style="overflow:auto;background:transparent"><div class="rw" id="rw">
+      <div class="rw-bar"><span id="rwVivo" class="rw-vivo cinza">carregando…</span><button id="rwLer" class="ghost" title="A atualização é automática; use só para forçar agora">Ler agora</button></div>
+      <div id="rwAviso" class="rw-aviso" hidden></div>
+      <div id="rwCorpo"></div>
+      <footer class="rw-rodape">Dados lidos do JMS em modo somente leitura · atualização automática a cada minuto · base 53102 (MG CGE)</footer>
+    </div></div>
+  </div>
+</div>
+<script src="ui.js"></script>
+<script src="recebwesley-grupos.js"></script>
+<script src="recebwesleycore.js"></script>
+<script src="recebwesleycoleta.js"></script>
+<script src="recebwesley.js"></script>
+<script src="token.js"></script>
+</body></html>
