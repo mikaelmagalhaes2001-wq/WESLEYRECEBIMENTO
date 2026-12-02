@@ -189,6 +189,25 @@
     <li><b>Grupo de embarque e base de entrega</b>: pelo plano de docas e linhas, usando a base de entrega do pacote. SC-SC = grupo MG CHV; os demais, SC-DC. Viagem ainda não lida pedido a pedido é repartida pela proporção das bases já lidas (estimativa).</li>
     <li><b>Janela de leitura</b>: além das datas escolhidas, a tela lê 3 dias antes e 3 dias depois, para apurar o recebido de dias anteriores e posteriores e as viagens que já aparecem à frente no JMS.</li></ul></details></section>`;
 
+  // ---------- indicadores do dia: planejado, veículos atrasados e descarregados (período da Visão hora/hora; padrão = hoje) ----------
+  function agoraBR() { const f = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }); return f.format(new Date()); }
+  function kpis() {
+    const agora = agoraBR(), pq = (v) => Number(v.pacotes) || 0, no = (t) => K.dentro(K.dia(t), H.d1, H.d2);
+    const plan = V.filter((v) => v.plano && pq(v) > 0 && no(v.plano));
+    const soma = (l) => l.reduce((a, v) => a + pq(v), 0);
+    const atras = plan.filter((v) => v.plano < agora && v.estado !== 4 && !v.chegada && !v.deslacre);
+    const chegAtr = plan.filter((v) => { const d = K.desvioH(v); return d != null && d > 0; });
+    const desc = V.filter((v) => v.estado === 4 && pq(v) > 0 && no(K.recebidoEm(v)));
+    const emDesc = V.filter((v) => v.estado !== 4 && v.deslacre && pq(v) > 0 && no(v.deslacre));
+    const per = H.d1 === H.d2 ? (H.d1 === hoje() ? 'hoje' : fcompleta(H.d1)) : fcompleta(H.d1) + ' a ' + fcompleta(H.d2);
+    const cd = (cls, t, a, b, sub) => `<div class="rw-kpi ${cls}"><span class="t">${t}</span><b>${a}</b><em>${b}</em><small>${sub}</small></div>`;
+    return `<section class="rw-kpis" aria-label="Indicadores do dia"><h2>Painel do dia · ${per} <small>sincronizado com o JMS${quando ? ' · ' + quando.h : ''}</small></h2><div class="rw-kpigrid">`
+      + cd('', 'Planejado do dia', n0(plan.length) + ' veículos', n0(soma(plan)) + ' pacotes', 'viagens com chegada planejada em MG CGE no período')
+      + cd('atr', 'Veículos atrasados', n0(atras.length) + ' veículos', n0(soma(atras)) + ' pacotes', `planejados e ainda não chegaram · ${n0(chegAtr.length)} já chegaram com atraso`)
+      + cd('ok', 'Descarregados', n0(desc.length) + ' veículos', n0(soma(desc)) + ' pacotes', `concluídos no período · ${n0(emDesc.length)} em descarga agora`)
+      + '</div></section>';
+  }
+
   function hero() {
     const o = K.horario(V, H.d1, H.d2), plano = o.total.recPlano, pl = o.total.planejado;
     return `<section class="rw-hero"><div class="logo" role="img" aria-label="J&amp;T Express"></div><div class="mascote" aria-hidden="true"></div><div class="eb">SORTING CENTER MG CGE · OPERAÇÕES</div><h1>Curva de chegada em MG CGE: planejado × realizado</h1>
@@ -387,7 +406,7 @@
     const corpo = $('rwCorpo'), pai = corpo.closest('.content'), y = pai ? pai.scrollTop : 0, foco = document.activeElement && document.activeElement.id;
     const ab = $('rwNotas') && $('rwNotas').open, r = gruposBases();
     const sy = Array.from(corpo.querySelectorAll('.rw-tb')).map((e) => [e.scrollLeft, e.scrollTop]);
-    corpo.innerHTML = hero() + sDiaria() + sHora() + sOrigem() + sGrupo(r) + sBase(r) + sViagem() + sPorDia() + NOTAS;
+    corpo.innerHTML = hero() + kpis() + sDiaria() + sHora() + sOrigem() + sGrupo(r) + sBase(r) + sViagem() + sPorDia() + NOTAS;
     if (ab) $('rwNotas').open = true;
     Array.from(corpo.querySelectorAll('.rw-tb')).forEach((e, i) => { if (sy[i]) { e.scrollLeft = sy[i][0]; e.scrollTop = sy[i][1]; } });
     if (pai) pai.scrollTop = y;

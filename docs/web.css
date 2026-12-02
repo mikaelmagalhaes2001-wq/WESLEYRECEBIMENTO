@@ -5,3 +5,12 @@
 .tokenbar #rwTokenIn{flex:1;min-width:240px;padding:7px 10px;border-radius:6px;border:1px solid #444;background:#1c1c1c;color:#eee;font-family:monospace}
 .tokenbar .lembrar{display:flex;gap:4px;align-items:center}
 .tokenbar #rwProxy{flex:1;min-width:240px;padding:7px 10px;border-radius:6px;border:1px solid #444;background:#1c1c1c;color:#eee}
+.rw-kpis{margin:18px 0 22px}
+.rw-kpis h2{margin:0 0 10px;font-size:16px;color:#eee}.rw-kpis h2 small{font-weight:400;color:#2e9d3b;font-size:12px;margin-left:8px}
+.rw-kpigrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.rw-kpi{background:var(--cd,#1c1c1c);border:1px solid #262626;border-top:3px solid #1a73e8;border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+.rw-kpi.atr{border-top-color:#d32f2f}.rw-kpi.ok{border-top-color:#2e9d3b}
+.rw-kpi .t{font-size:13px;color:#b0b0b0;text-transform:uppercase;letter-spacing:.06em}
+.rw-kpi b{font-size:34px;line-height:1.1;color:#fff}.rw-kpi em{font-style:normal;font-size:18px;color:#ddd}
+.rw-kpi small{font-size:12px;color:#9a9a9a}
+@media(max-width:800px){.rw-kpigrid{grid-template-columns:1fr}}
