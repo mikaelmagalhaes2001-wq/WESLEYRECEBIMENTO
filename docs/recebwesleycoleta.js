@@ -33,7 +33,7 @@
           const limite = new Promise((_, no) => { relogio = setTimeout(() => no(new Error('sem resposta em ' + Math.round(limiteMs / 1000) + ' s')), limiteMs); });
           const r = await Promise.race([f(GW + caminho + (q ? '?' + new URLSearchParams(q) : ''), init), limite]);
           if (r.status === 401 || r.status === 403) throw new SemSessao('o JMS recusou a sessão');
-          if (!r.ok) { ultimo = 'HTTP ' + r.status; continue; }
+          if (!r.ok) { let c = ''; try { c = (await r.text()).replace(/\s+/g, ' ').slice(0, 90); } catch (_) {} ultimo = 'HTTP ' + r.status + (c ? ' · ' + c : ''); continue; }
           const j = await Promise.race([r.json(), limite]);
           if (j.code !== 1) {
             if (j.code === 401 || /token|login|expir|登录/i.test(String(j.msg || ''))) throw new SemSessao(String(j.msg || 'sessão expirada'));

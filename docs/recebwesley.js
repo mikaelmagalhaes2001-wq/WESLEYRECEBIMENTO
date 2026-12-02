@@ -26,10 +26,11 @@
   const TK = 'rwToken';
   const limpaToken = (t) => String(t || '').replace(/^\s*(authtoken:?)\s*/i, '').trim();
   async function lerToken() { token = limpaToken($('rwTokenIn').value); return token; }
-  // Chamadas ao gateway do JMS. Passam pelo próprio site (/gw/..., função da Vercel ou server.js), que ajusta Origin/Referer; "servidor proxy" é opcional, para apontar para outro servidor.
+  // Chamadas ao gateway do JMS. Passam pelo próprio site (/api/gw: função da Vercel ou server.js), que ajusta Origin/Referer.
   async function fetchJms(url, init) {
-    const px = '';
-    return fetch(url.replace('https://gw.jtjms-br.com/', (px || '') + '/gw/'), init);
+    // chama a função diretamente (sem depender de reescrita): /api/gw?p=<caminho>&<consulta>
+    const [cam, q] = url.replace('https://gw.jtjms-br.com/', '').split('?');
+    return fetch('/api/gw?p=' + encodeURIComponent(cam) + (q ? '&' + q : ''), init);
   }
   const ctx = () => ({ token, base: BASE, fetch: fetchJms, progresso, parar: () => false, parcial: (v, n, t) => { V = v; desenhar(); $('rwVivo').textContent = `lendo ${n} de ${t}…`; } });
 

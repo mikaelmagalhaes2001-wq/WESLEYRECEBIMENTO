@@ -8,6 +8,7 @@ const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authtoken,lang,langtype,timezone,routename,content-type', 'access-control-allow-methods': 'GET,POST,OPTIONS' };
 http.createServer((req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
+  if (req.url.startsWith('/api/gw')) return require('./api/gw.js')(req, res);
   if (req.url.startsWith('/gw/')) {
     const h = {};
     for (const k of ['authtoken', 'lang', 'langtype', 'timezone', 'routename', 'content-type']) if (req.headers[k]) h[k] = req.headers[k];
