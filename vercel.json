@@ -1,0 +1,5 @@
+{
+  "outputDirectory": "docs",
+  "rewrites": [{ "source": "/gw/:path*", "destination": "/api/gw?p=:path*" }],
+  "functions": { "api/gw.js": { "maxDuration": 60 } }
+}
