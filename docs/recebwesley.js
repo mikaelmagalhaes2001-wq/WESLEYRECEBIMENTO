@@ -198,21 +198,28 @@
     const real = (v) => v.chegada || v.deslacre || '';
     const pend = base.filter((v) => v.plano < agora && v.estado !== 4 && !real(v));
     const tarde = base.filter((v) => real(v) && real(v) > v.plano);
-    const mk = (l) => l.map((v) => ({ v, q: Number(v.pacotes) || 0, t: v.plano }));
-    const linhas = mk(pend).concat(mk(tarde));
+    const hAtr = (a, b) => (Date.parse(a.replace(' ', 'T') + 'Z') - Date.parse(b.replace(' ', 'T') + 'Z')) / 3600000;
+    const mk = (l, sit, ref) => l.map((v) => ({ v, q: Number(v.pacotes) || 0, t: v.plano, sit, atr: Math.max(0, hAtr(ref(v), v.plano)) }));
+    const linhas = mk(pend, 'Ainda não chegou', () => agora).concat(mk(tarde, 'Chegou com atraso', real));
     return { linhas, total: linhas.reduce((a, x) => a + x.q, 0), gap: null, pend: pend.length, tarde: tarde.length };
   }
   function detalheDe(card) { return card === 'kAtr' ? listaAtrasados() : K.detalhe(V, H.d1, H.d2, card); }
   function kpis() {
     const T = K.horario(V, H.d1, H.d2).total, pq = (v) => Number(v.pacotes) || 0, no = (t) => K.dentro(K.dia(t), H.d1, H.d2);
     const plan = detalheDe('planejado'), atras = listaAtrasados(), desc = detalheDe('recebido');
+    const jaChegou = plan.linhas.filter((x) => x.v.chegada || x.v.deslacre).length, aChegar = plan.linhas.length - jaChegou;
     const emDesc = V.filter((v) => v.estado !== 4 && v.deslacre && pq(v) > 0 && no(v.deslacre));
+    const maior = atras.linhas.reduce((m, x) => Math.max(m, x.atr), 0);
     const per = H.d1 === H.d2 ? (H.d1 === hoje() ? 'hoje' : fcompleta(H.d1)) : fcompleta(H.d1) + ' a ' + fcompleta(H.d2);
-    const cd = (cls, card, t, a, b, sub) => `<div class="rw-card rw-kpi ${cls}" data-card="${card}" data-sec="h" role="button" tabindex="0" title="Clique para ver as viagens (por ID) e a quantidade de pacotes de cada uma"><span class="t">${t}</span><b>${a}</b><em>${b}</em><small>${sub}</small></div>`;
-    return `<section class="rw-kpis" aria-label="Indicadores do dia"><h2>Painel do dia · ${per} <small>sincronizado com o JMS${quando ? ' · ' + quando.h : ''} · clique num cartão para ver os IDs</small></h2><div class="rw-kpigrid">`
-      + cd('', 'planejado', 'Planejado do dia', n0(plan.linhas.length) + ' veículos', n0(T.planejado) + ' pacotes', 'viagens com chegada planejada em MG CGE no período')
-      + cd('atr', 'kAtr', 'Veículos atrasados', n0(atras.linhas.length) + ' veículos', n0(atras.total) + ' pacotes', `${n0(atras.pend)} ainda não chegaram · ${n0(atras.tarde)} já chegaram com atraso`)
-      + cd('ok', 'recebido', 'Descarregados', n0(desc.linhas.length) + ' veículos', n0(T.recTotal) + ' pacotes', `${n0(T.recPlano)} do plano do dia + ${n0(T.recAnt + T.recPost)} de outros dias · ${n0(emDesc.length)} em descarga agora`)
+    const li = (cor, nome, val) => `<li><i style="background:${cor}"></i><span>${nome}</span><b>${val}</b></li>`;
+    const cd = (cls, card, t, ajuda, a, b, itens) => `<div class="rw-card rw-kpi ${cls}" data-card="${card}" data-sec="h" role="button" tabindex="0" title="Clique para ver as viagens (por ID) e a quantidade de pacotes de cada uma"><span class="t">${t}</span><p class="aj">${ajuda}</p><b>${a}</b><em>${b}</em><ul>${itens}</ul><small>Clique para ver os IDs ›</small></div>`;
+    return `<section class="rw-kpis" aria-label="Indicadores do dia"><h2>Painel do dia · ${per} <small>sincronizado com o JMS${quando ? ' · última leitura ' + quando.h : ''}</small></h2><div class="rw-kpigrid">`
+      + cd('', 'planejado', 'Planejado do dia', 'Veículos que deveriam chegar em MG CGE neste período.', n0(plan.linhas.length) + ' veículos', n0(T.planejado) + ' pacotes',
+          li('#2e9d3b', 'Já chegaram', n0(jaChegou)) + li('#9e9e9e', 'Ainda a chegar', n0(aChegar)))
+      + cd('atr', 'kAtr', 'Veículos atrasados', 'Não cumpriram o horário planejado: ainda não chegaram ou chegaram depois dele.', n0(atras.linhas.length) + ' veículos', n0(atras.total) + ' pacotes',
+          li('#d32f2f', 'Ainda não chegaram (passou do horário)', n0(atras.pend)) + li('#f57c00', 'Chegaram com atraso', n0(atras.tarde)) + (atras.linhas.length ? li('#9e9e9e', 'Maior atraso', maior.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' h') : ''))
+      + cd('ok', 'recebido', 'Descarregados', 'Pacotes já recebidos (descarregados) em MG CGE neste período.', n0(desc.linhas.length) + ' veículos', n0(T.recTotal) + ' pacotes',
+          li('#1a73e8', 'Do plano do dia', n0(T.recPlano) + ' pacotes') + li('#f57c00', 'De outros dias (atrasados/adiantados)', n0(T.recAnt + T.recPost) + ' pacotes') + li('#2e9d3b', 'Descarregando agora', n0(emDesc.length) + ' veículos'))
       + '</div></section>';
   }
 
@@ -275,9 +282,10 @@
       corpo = L.map((x) => `<tr>${base(x)}<td>${cel(x.qa)}</td><td>${cel(x.qb)}</td><td class="${x.dif < 0 ? 'ruim' : ''}">${x.dif ? mn(x.dif) : ''}</td></tr>`).join('');
       rodape = `<tr class="tt"><td colspan="8">Total (${n0(L.length)} viagens${f ? ' filtradas' : ''})</td><td>${n0(L.reduce((s, x) => s + x.qa, 0))}</td><td>${n0(L.reduce((s, x) => s + x.qb, 0))}</td><td>${mn(L.reduce((s, x) => s + x.dif, 0))}</td></tr>`;
     } else {
-      thead = cab + '<th>Considerado em</th><th>Pacotes</th>';
-      corpo = L.map((x) => `<tr>${base(x)}<td>${dh(x.t)}</td><td>${n0(x.q)}</td></tr>`).join('');
-      rodape = `<tr class="tt"><td colspan="9">Total (${n0(L.length)} viagens${f ? ' filtradas' : ''})</td><td>${n0(L.reduce((s, x) => s + x.q, 0))}</td></tr>`;
+      const at = MOD.card === 'kAtr';
+      thead = cab + (at ? '<th>Situação</th><th>Atraso (h)</th>' : '<th>Considerado em</th>') + '<th>Pacotes</th>';
+      corpo = L.map((x) => `<tr>${base(x)}${at ? `<td class="${x.sit[0] === 'A' ? 'ruim' : ''}">${x.sit}</td><td>${x.atr.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</td>` : `<td>${dh(x.t)}</td>`}<td>${n0(x.q)}</td></tr>`).join('');
+      rodape = `<tr class="tt"><td colspan="${at ? 10 : 9}">Total (${n0(L.length)} viagens${f ? ' filtradas' : ''})</td><td>${n0(L.reduce((s, x) => s + x.q, 0))}</td></tr>`;
     }
     const html = `<div class="rw-mod-fundo" id="rwModFundo"><div class="rw-mod" role="dialog" aria-modal="true" aria-label="${esc(TIT[MOD.card])}"><div class="rw-mod-cab"><div><b>${esc(TIT[MOD.card])}</b><small>${fcompleta(per.d1)} a ${fcompleta(per.d2)} · ${n0(d.linhas.length)} viagens · total ${g ? mn(d.total) : n0(d.total)} (confere com o card)</small></div><input id="rwModBusca" type="search" placeholder="Filtrar por ID, origem, linha ou status" value="${esc(MOD.filtro || '')}"><button id="rwModX" class="ghost" aria-label="Fechar">Fechar ✕</button></div>${explicar(MOD.card, d, per)}<div class="rw-mod-corpo"><table class="rw-esc rw-id"><thead><tr>${thead}</tr></thead><tbody>${corpo || '<tr><td colspan="11">Nenhuma viagem.</td></tr>'}${rodape}</tbody></table></div><p class="rw-mod-nota">${g ? 'Cada linha mostra o que a viagem soma de cada lado do GAP no período; a diferença é o que entra no card.' : 'Data considerada = a data usada para contar a viagem neste indicador (regra do dia planejado: o que chegou antes conta no dia planejado).'} Atualiza sozinho a cada leitura do JMS.</p></div></div>`;
     const sc = box ? box.querySelector('.rw-mod-corpo') : null, st = sc ? sc.scrollTop : 0, foco = document.activeElement && document.activeElement.id === 'rwModBusca';
