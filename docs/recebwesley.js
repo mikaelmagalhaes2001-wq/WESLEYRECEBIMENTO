@@ -26,9 +26,10 @@
   const TK = 'rwToken';
   const limpaToken = (t) => String(t || '').replace(/^\s*(authtoken:?)\s*/i, '').trim();
   async function lerToken() { token = limpaToken($('rwTokenIn').value); return token; }
-  // Chamadas ao gateway do JMS passam pelo servidor local (/gw/...), que ajusta Origin/Referer; o navegador não consegue por causa do CORS.
+  // Chamadas ao gateway do JMS. Com "servidor proxy" preenchido, passam por ele (/gw/...), que ajusta Origin/Referer; sem proxy, tenta direto (o JMS pode bloquear por CORS).
   async function fetchJms(url, init) {
-    return fetch(url.replace('https://gw.jtjms-br.com/', '/gw/'), init);
+    let px = ''; try { px = (localStorage.getItem('rwProxy') || document.getElementById('rwProxy').value || '').trim().replace(/\/+$/, ''); } catch (_) {}
+    return fetch(px ? url.replace('https://gw.jtjms-br.com/', px + '/gw/') : url, init);
   }
   const ctx = () => ({ token, base: BASE, fetch: fetchJms, progresso, parar: () => false, parcial: (v, n, t) => { V = v; desenhar(); $('rwVivo').textContent = `lendo ${n} de ${t}…`; } });
 

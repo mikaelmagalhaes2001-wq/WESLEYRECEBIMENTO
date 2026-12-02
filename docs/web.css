@@ -4,3 +4,4 @@
 .tokenbar label{font-size:13px;color:#b0b0b0}
 .tokenbar #rwTokenIn{flex:1;min-width:240px;padding:7px 10px;border-radius:6px;border:1px solid #444;background:#1c1c1c;color:#eee;font-family:monospace}
 .tokenbar .lembrar{display:flex;gap:4px;align-items:center}
+.tokenbar #rwProxy{flex:1;min-width:240px;padding:7px 10px;border-radius:6px;border:1px solid #444;background:#1c1c1c;color:#eee}
