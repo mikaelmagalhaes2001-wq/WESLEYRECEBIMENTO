@@ -3,9 +3,11 @@
 const https = require('https');
 const GW = 'gw.jtjms-br.com';
 module.exports = (req, res) => {
-  const alvo = (req.url.match(/[?&]p=([^&]*)/) || [])[1];
-  const resto = req.url.split('?').slice(1).join('?').replace(/(^|&)p=[^&]*/, '').replace(/^&/, '');
-  const caminho = '/' + decodeURIComponent(alvo || '') + (resto ? '?' + resto : '');
+  // Na Vercel, req.url pode vir como a URL original (/gw/...) ou como a reescrita (/api/gw?p=...): trata os dois.
+  const u = new URL(req.url, 'http://x');
+  let caminho;
+  if (u.pathname.startsWith('/gw/')) caminho = u.pathname.slice(3) + u.search;
+  else { const p = u.searchParams.get('p') || ''; u.searchParams.delete('p'); const q = u.searchParams.toString(); caminho = '/' + p + (q ? '?' + q : ''); }
   const h = {};
   for (const k of ['authtoken', 'lang', 'langtype', 'timezone', 'routename', 'content-type']) if (req.headers[k]) h[k] = req.headers[k];
   h.origin = 'https://jmsbr.jtjms-br.com'; h.referer = 'https://jmsbr.jtjms-br.com/'; h.host = GW; h['user-agent'] = 'Mozilla/5.0';
